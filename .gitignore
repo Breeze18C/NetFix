@@ -1,0 +1,4 @@
+﻿*.log
+state.json
+.vscode/
+*.tmp
