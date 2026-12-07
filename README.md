@@ -42,7 +42,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Json     # JSO
 
 ```
 NetFix 守护-开关.cmd    ← 双击开，再双击关
-NetFix 守护-状态.cmd    ← 看是否在跑、最近做了什么
+NetFix 守护-状态.cmd    ← 看是否在跑、最近做了什么（含开机自启状态）
+NetFix 开机自启-开关.cmd  ← 开/关「登录后自动启动守护」，默认是关的
 ```
 
 或者命令行：
@@ -53,6 +54,8 @@ NetFix 守护-状态.cmd    ← 看是否在跑、最近做了什么
 .\netfix-daemon.ps1 -Toggle             # 开着就关，关着就开
 .\netfix-daemon.ps1 -Status             # 看状态 + 最近 12 行日志
 .\netfix-daemon.ps1 -Stop
+.\netfix-daemon.ps1 -ToggleAutostart   # 开/关开机自启（默认关）
+.\netfix-daemon.ps1 -AutostartStatus   # 只看开机自启状态
 ```
 
 每轮做两件事：

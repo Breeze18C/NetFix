@@ -16,3 +16,8 @@
 - `-NoProxyHeal` 可关掉自愈，只做本地检查
 - 日志 `%LOCALAPPDATA%\NetFix\daemon.log`，只在异常时写，正常不刷屏
 - 移除旧的 `守护模式.cmd`（前台 -Watch 循环），统一走 daemon 的开关/状态
+## 0.2.1 — 2026-12-07
+
+- 新增 **开机自启开关**：`-ToggleAutostart` / `-AutostartStatus`，以及 `NetFix 开机自启-开关.cmd`
+- 走当前用户的 `HKCU\...\Run`，不需要管理员；默认**不开启**，想开才开
+- `-Status` 里会一并显示开机自启状态

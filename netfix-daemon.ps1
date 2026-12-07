@@ -41,6 +41,8 @@ param(
     [switch]$Daemon,
     [int]$IntervalSec = 60,
     [switch]$Toggle,
+    [switch]$ToggleAutostart,
+    [switch]$AutostartStatus,
     [switch]$NoProxyHeal,
     [string]$Config = ''
 )
@@ -56,6 +58,8 @@ $LastGood = Join-Path $DataDir 'clash-last-good.txt'
 $NetFix   = Join-Path $Root 'netfix.ps1'
 $SelfPath = $PSCommandPath
 $ProxyKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+$RunKey   = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$RunName  = 'NetFixDaemon'
 
 function Log([string]$Msg) {
     try { Add-Content -Path $LogPath -Value ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] ' + $Msg) -Encoding UTF8 } catch {}
@@ -295,6 +299,7 @@ function Show-Status {
     $running = Get-RunningPid
     if ($running -gt 0) { Write-Host2 (' 守护：运行中（PID ' + $running + '）') 'Green' }
     else { Write-Host2 ' 守护：没在跑' 'Yellow' }
+    $null = Show-Autostart
     if (Test-Path $LogPath) {
         Write-Host2 ''
         Write-Host2 ' 最近 12 行日志：' 'Gray'
@@ -340,10 +345,57 @@ function Invoke-DaemonLoop {
     }
 }
 
+# ------------------------------------------------------------ autostart
+
+function Get-AutostartValue {
+    try { return [string](Get-ItemProperty -Path $RunKey -Name $RunName -ErrorAction Stop).$RunName } catch { return '' }
+}
+
+function Enable-Autostart {
+    $arg = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $SelfPath + '" -Start'
+    New-Item -Path $RunKey -Force | Out-Null
+    Set-ItemProperty -Path $RunKey -Name $RunName -Value $arg -Type String
+    return (Get-AutostartValue)
+}
+
+function Disable-Autostart {
+    Remove-ItemProperty -Path $RunKey -Name $RunName -ErrorAction SilentlyContinue
+}
+
+function Toggle-Autostart {
+    if (Get-AutostartValue) {
+        Disable-Autostart
+        Write-Host2 ' 已关闭开机自启。' 'Green'
+        Write-Host2 ' （当前已经跑着的守护不受影响，关它用 NetFix 守护-开关.cmd）' 'DarkGray'
+    } else {
+        $v = Enable-Autostart
+        if ($v) {
+            Write-Host2 ' 已开启开机自启：登录后自动启动守护。' 'Green'
+            Write-Host2 (' 注册项：HKCU\...\Run\' + $RunName) 'DarkGray'
+        } else {
+            Write-Host2 ' 开启失败，写不进注册表 Run 项。' 'Red'
+        }
+    }
+    return 0
+}
+
+function Show-Autostart {
+    $v = Get-AutostartValue
+    if ($v) {
+        Write-Host2 ' 开机自启：已开启' 'Green'
+        Write-Host2 ('   ' + $v) 'DarkGray'
+    } else {
+        Write-Host2 ' 开机自启：未开启' 'Yellow'
+    }
+    return 0
+}
+
 # ------------------------------------------------------------ entry
 
 if ($Daemon) { Invoke-DaemonLoop; exit 0 }
 if ($Toggle) { if ((Get-RunningPid) -gt 0) { exit (Stop-Daemon) } else { exit (Start-Daemon) } }
+if ($ToggleAutostart) { exit (Toggle-Autostart) }
+if ($AutostartStatus) { exit (Show-Autostart) }
 if ($Stop)   { exit (Stop-Daemon) }
 if ($Status) { exit (Show-Status) }
 exit (Start-Daemon)
