@@ -1,4 +1,4 @@
-# NetFix · 本地网络一键体检与修复
+﻿# NetFix · 本地网络一键体检与修复
 
 一个 Windows 上开箱即用的**本地**网络排查工具：检查你机器上那些「自己把网弄坏」的问题，
 能安全修的自动修，修不了的给出**可以直接复制执行**的下一步命令。
@@ -19,7 +19,7 @@
 # 双击也行：
 #   一键体检.cmd   只看不改
 #   一键修复.cmd   体检 + 把能安全修的修掉
-#   守护模式.cmd   每 60 秒查一次，有问题自动修
+#   NetFix 守护-开关.cmd   双击开启/再双击关闭后台守护
 
 powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Check   # 体检
 powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1           # 修复
@@ -36,7 +36,36 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\netfix.ps1 -Json     # JSO
         ↳ 编辑 C:\Windows\System32\drivers\etc\hosts 注释掉可疑行
 ```
 
+## 守护模式（后台常驻，一键开关）
+
+前面那些检查，可以让它自己定期跑：
+
+```
+NetFix 守护-开关.cmd    ← 双击开，再双击关
+NetFix 守护-状态.cmd    ← 看是否在跑、最近做了什么
+```
+
+或者命令行：
+
+```powershell
+.\netfix-daemon.ps1 -Start              # 启动，默认每 60 秒一轮
+.\netfix-daemon.ps1 -Start -IntervalSec 120
+.\netfix-daemon.ps1 -Toggle             # 开着就关，关着就开
+.\netfix-daemon.ps1 -Status             # 看状态 + 最近 12 行日志
+.\netfix-daemon.ps1 -Stop
+```
+
+每轮做两件事：
+
+1. 跑一遍完整修复（等同于手动执行 `netfix.ps1`），该修的修、该报的报；
+2. **代理线路自愈**：如果系统代理开着、端口也在监听，但经它上不了网，就找到本地代理软件的 API（Clash 系：Clash / Clash Verge / mihomo），换一个能用的节点再复测。换完仍然不通，就把失败写进日志，不会乱动别的。
+
+日志在 `%LOCALAPPDATA%\NetFix\daemon.log`，只在**出事**时写一行，正常时不刷屏。
+它只处理带本地 API 的代理软件；没有任何代理软件时，「自愈」这一步会自动跳过，其余检查照常。
+不想让它碰代理节点，就加 `-NoProxyHeal`。
+
 ## 检查什么
+
 
 | # | 检查项 | 触发的问题 | 它会做什么 |
 |---|---|---|---|
